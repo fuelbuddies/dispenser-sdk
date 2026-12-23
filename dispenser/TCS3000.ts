@@ -216,8 +216,8 @@ export class TCS3000 extends BaseDispenser {
 	// // }
 
 	async readAuthorization() {
-	    debugLog("readAuthorization", "Read_Authorization");
-	    await this.write(this.read_mode, 'readAuthorization');
+		debugLog('readAuthorization', 'Read_Authorization');
+		await this.write(this.read_mode, 'readAuthorization');
 		return await this.dispenserResponse();
 	}
 
