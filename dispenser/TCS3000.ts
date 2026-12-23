@@ -24,6 +24,7 @@ export class TCS3000 extends BaseDispenser {
 	private resume_sale = Buffer.from([0x7e, 0x01, 0x00, 0x20, 0x3a, 0x00, 0x18]);
 	private switch_remote = Buffer.from([0x7e, 0x01, 0x00, 0x20, 0xF4, 0x01, 0x02, 0x80]);
 	private switch_local = Buffer.from([0x7e, 0x01, 0x00, 0x20, 0xF4, 0x01, 0x01, 0x62]);
+	private read_mode = Buffer.from([0x7e, 0x01, 0x00, 0x40, 0xF4, 0x00, 0xd5]);
 
 	private crc_array: number[] = [
 		0, 94, 188, 226, 97, 63, 221, 131, 194, 156, 126, 32, 163, 253, 31, 65, 157, 195, 33, 127, 252, 162, 64, 30, 95, 1, 227, 189, 62,
@@ -214,10 +215,11 @@ export class TCS3000 extends BaseDispenser {
 	// //     this.connection.send("External_Pump_Stop");
 	// // }
 
-	// readAuthorization() {
-	//     debugLog("readAuthorization", "Read_Authorization");
-	//     this.connection.send("Read_Authorization");
-	// }
+	async readAuthorization() {
+		debugLog('readAuthorization', 'Read_Authorization');
+		await this.write(this.read_mode, 'readAuthorization');
+		return await this.dispenserResponse();
+	}
 
 	processTotalizer(res: string) {
 		debugLog('processTotalizer: %s', res);
@@ -274,6 +276,12 @@ export class TCS3000 extends BaseDispenser {
 		if (fnName === 'printReceipt') {
 			debugLog('processCommand: %s', `Response for ${fnName} = ${res}`);
 			return res === 'true';
+		}
+
+		if (fnName === 'readAuthorization') {
+			debugLog('processCommand: %s', `Response for ${fnName} = ${res}`);
+			const status = res.slice(16, 20);
+			return status === '0101';
 		}
 
 		debugLog('processCommand: %s', res);
