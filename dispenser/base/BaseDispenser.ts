@@ -185,24 +185,6 @@ export class BaseDispenser implements IDispenser {
 			.join('');
 	}
 
-	/**
-	 * Map codes to labels by position: statuses[key][statusCodes[i]] for the i-th key.
-	 * Shared by the dispensers' status / e-lock decoders.
-	 */
-	processStatusMappingRaw(statusCodes: any, statuses: any) {
-		const statistics: any = Object.keys(statuses).map(function (key, index) {
-			return [key, statuses[key][statusCodes[index]]];
-		});
-
-		var returnObj = statistics.reduce(function (acc: any, cur: any) {
-			acc[cur[0]] = cur[1];
-			return acc;
-		}, {});
-
-		debugLog('processStatusMappingRaw: ', returnObj);
-		return returnObj;
-	}
-
 	hexToFloat(hexString: string) {
 		//bigindian hex to float
 		const hex = parseInt(hexString, 16);

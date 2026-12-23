@@ -204,10 +204,8 @@ export class TCS3000 extends BaseDispenser {
 	processElockStatus(res: string) {
 		// reply 7e 00 01 c7 f4 04 00 11 <v1> <v2> crc: 0101 = locked (remote), 0000 = unlocked (local)
 		if (res.length !== 22 || res.slice(8, 10) !== 'f4') return 'UNKNOWN';
-		const { Mode } = this.processStatusMappingRaw([res.slice(16, 20)], {
-			Mode: { '0101': 'LOCKED', '0000': 'UNLOCKED' },
-		});
-		return Mode ?? 'UNKNOWN';
+		const modes = new Map([['0101', 'LOCKED'], ['0000', 'UNLOCKED']]);
+		return modes.get(res.slice(16, 20)) ?? 'UNKNOWN';
 	}
 
 	hasExternalPump() {

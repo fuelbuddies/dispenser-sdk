@@ -210,6 +210,17 @@ export class VeederEmr4 extends BaseDispenser {
 		return this.processStatusMappingRaw(statusCodes, statuses);
 	}
 
+	processStatusMappingRaw(statusCodes: any, statuses: any) {
+		const statistics: any = Object.keys(statuses).map(function (key, index) {
+			return [key, statuses[key][statusCodes[index]]];
+		});
+
+		return statistics.reduce(function (acc: any, cur: any) {
+			acc[cur[0]] = cur[1];
+			return acc;
+		}, {});
+	}
+
 	processReadSale(res: string) {
 		return {
 			unitPrice: 0.0, //this.processResponseRaw([responseCodedArray[0],responseCodedArray[1]], 4, 6),
