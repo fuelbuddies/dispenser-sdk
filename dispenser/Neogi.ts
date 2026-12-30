@@ -22,11 +22,9 @@ export class Neogi extends BaseDispenser {
 	private readonly nozzleLiftScript = 'scripts/Neogi/lift_nozzle.sh';
 	private readonly nozzleRestScript = 'scripts/Neogi/rest_nozzle.sh';
 
-	// Optional: Neogi trucks provisioned before printer support have no printer in their env,
-	// and must keep dispensing. isPrinterAvailable() reports what this truck actually has.
-	printer?: SerialPort<AutoDetectTypes>;
+	printer: SerialPort<AutoDetectTypes>;
 
-	constructor(socket: SerialPort, printer: SerialPort | undefined, options: DispenserOptions) {
+	constructor(socket: SerialPort, printer: SerialPort, options: DispenserOptions) {
 		super(socket, options);
 		this.printer = printer;
 	}
@@ -382,7 +380,7 @@ export class Neogi extends BaseDispenser {
 	}
 
 	isPrinterAvailable(): boolean {
-		const available = !!this.printer;
+		const available = this.printer.isOpen;
 		debugLog('isPrinterAvailable: %s', available);
 		return available;
 	}
@@ -396,18 +394,8 @@ export class Neogi extends BaseDispenser {
 	}
 
 	async printOrder(printText: string): Promise<boolean> {
-		if (!this.printer) {
-			debugLog('printOrder: no printer configured for this Neogi dispenser');
-			return false;
-		}
-
-		try {
-			await writeToPrinter(this.printer, Buffer.from(printText, 'hex'));
-			return true;
-		} catch (error) {
-			debugLog('printOrder failed: %O', error);
-			return false;
-		}
+		await writeToPrinter(this.printer, Buffer.from(printText, 'hex'));
+		return true;
 	}
 
 	isSaleCloseable(res: string): boolean {
