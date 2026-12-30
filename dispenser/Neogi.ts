@@ -19,7 +19,6 @@ export class Neogi extends BaseDispenser {
 	private readonly cmd_clearSale = Buffer.from('CT\r', 'ascii');
 	private readonly cmd_switchToRemote = Buffer.from('DM\r', 'ascii');
 	private readonly cmd_switchToLocal = Buffer.from('AM\r', 'ascii');
-	private readonly nozzleStatusScript = 'scripts/Neogi/check_status.sh';
 	private readonly nozzleLiftScript = 'scripts/Neogi/lift_nozzle.sh';
 	private readonly nozzleRestScript = 'scripts/Neogi/rest_nozzle.sh';
 
@@ -166,20 +165,8 @@ export class Neogi extends BaseDispenser {
 		return await this.dispenserResponse();
 	}
 
-	async isNozzleOnHook() {
-		debugLog('isNozzleOnHook');
-		return (await this.executeShellScriptAndCheck(this.nozzleStatusScript)) ? 'true' : 'false';
-	}
-
-	async isNozzleOffHook() {
-		debugLog('isNozzleOffHook');
-		return (await this.executeShellScriptAndCheck(this.nozzleStatusScript)) ? 'false' : 'true';
-	}
-
-	// Drive the sense line the physical nozzle switch used to hold, for trucks where that
-	// switch has been removed. Both scripts put pin 26 in output mode, so they must never
-	// run on a truck that still reads the switch: check_status.sh sets the same pin back to
-	// input and drops the drive. IDEV-3452.
+	// Drive the sense line the physical nozzle switch used to hold. Only for trucks where that
+	// switch has been removed: both scripts put the pin in output mode.
 	async liftNozzle() {
 		debugLog('liftNozzle');
 		return (await this.executeShellScriptAndCheck(this.nozzleLiftScript)) ? 'true' : 'false';
