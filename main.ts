@@ -59,7 +59,13 @@ export async function createDispenser(options: DispenserOptions): Promise<IDispe
 			const Neogi = await import('./dispenser/Neogi');
 			const neogiUsbPath = await findDispenserPort(hardwareId, attributeId);
 			debugLog('Dispenser found at: %o', neogiUsbPath);
-			return new Neogi.Neogi(new SerialPort({ path: neogiUsbPath, baudRate: baudRate }), options);
+			if (!printer) throw new Error('Printer is required for Neogi dispenser');
+			// Excluding neogiUsbPath stops the lookup picking the dispenser's own port when both
+			// are FTDI 0403:6001.
+			const neogiPrinterPath = await findPrinterPort(printer.hardwareId, printer.attributeId, neogiUsbPath);
+			debugLog('Printer found at: %o', neogiPrinterPath);
+			const neogiPrinterPort = new SerialPort({ path: neogiPrinterPath, baudRate: printer.baudRate || 9600, xon: true });
+			return new Neogi.Neogi(new SerialPort({ path: neogiUsbPath, baudRate: baudRate }), neogiPrinterPort, options);
 		default:
 			throw new Error('Invalid dispenser type');
 	}

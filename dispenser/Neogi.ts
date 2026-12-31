@@ -1,6 +1,10 @@
 import debug from 'debug';
+import { AutoDetectTypes } from '@serialport/bindings-cpp';
+import { SerialPort } from 'serialport';
 import { BaseDispenser } from './base/BaseDispenser';
-import { TotalizerResponse } from './interface/IDispenser';
+import { DispenserOptions, TotalizerResponse } from './interface/IDispenser';
+import { FULL_CUT, LF, buildSlip } from '../utils/printFormat';
+import { writeToPrinter } from '../utils/writeToPrinter';
 
 const debugLog = debug('dispenser:Neogi');
 
@@ -15,7 +19,15 @@ export class Neogi extends BaseDispenser {
 	private readonly cmd_clearSale = Buffer.from('CT\r', 'ascii');
 	private readonly cmd_switchToRemote = Buffer.from('DM\r', 'ascii');
 	private readonly cmd_switchToLocal = Buffer.from('AM\r', 'ascii');
-	private readonly nozzleStatusScript = 'scripts/Neogi/check_status.sh';
+	private readonly nozzleLiftScript = 'scripts/Neogi/lift_nozzle.sh';
+	private readonly nozzleRestScript = 'scripts/Neogi/rest_nozzle.sh';
+
+	printer: SerialPort<AutoDetectTypes>;
+
+	constructor(socket: SerialPort, printer: SerialPort, options: DispenserOptions) {
+		super(socket, options);
+		this.printer = printer;
+	}
 
 	/**
 	 * Calculate checksum for Neogi protocol
@@ -151,14 +163,16 @@ export class Neogi extends BaseDispenser {
 		return await this.dispenserResponse();
 	}
 
-	async isNozzleOnHook() {
-		debugLog('isNozzleOnHook');
-		return (await this.executeShellScriptAndCheck(this.nozzleStatusScript)) ? 'true' : 'false';
+	// Drive the sense line the physical nozzle switch used to hold. Only for trucks where that
+	// switch has been removed: both scripts put the pin in output mode.
+	async liftNozzle() {
+		debugLog('liftNozzle');
+		return (await this.executeShellScriptAndCheck(this.nozzleLiftScript)) ? 'true' : 'false';
 	}
 
-	async isNozzleOffHook() {
-		debugLog('isNozzleOffHook');
-		return (await this.executeShellScriptAndCheck(this.nozzleStatusScript)) ? 'false' : 'true';
+	async restNozzle() {
+		debugLog('restNozzle');
+		return (await this.executeShellScriptAndCheck(this.nozzleRestScript)) ? 'true' : 'false';
 	}
 
 	// this command takes care of authorization as well
@@ -251,8 +265,12 @@ export class Neogi extends BaseDispenser {
 		return returnObj;
 	}
 
-	processCommand(res: string): boolean {
+	processCommand(res: string | boolean): boolean {
 		debugLog('processCommand - res: %s', res);
+
+		// printReceipt resolves to a boolean rather than a serial frame, and callers still bind
+		// this as its processing function, which made startsWith throw. GateX tolerates the same.
+		if (typeof res === 'boolean') return res;
 
 		// Convert to ASCII if hex
 		const ascii = res.startsWith('#') ? res : this.hex2a(res);
@@ -362,8 +380,22 @@ export class Neogi extends BaseDispenser {
 	}
 
 	isPrinterAvailable(): boolean {
-		debugLog('isPrinterAvailable: false');
-		return false;
+		const available = this.printer.isOpen;
+		debugLog('isPrinterAvailable: %s', available);
+		return available;
+	}
+
+	printReceipt(printObj: any) {
+		debugLog('printReceipt: %o', printObj);
+
+		const recieptString = `${buildSlip(printObj).join(LF)}${FULL_CUT}`;
+		debugLog('printReceipt: %s', `${recieptString}`);
+		return this.printOrder(recieptString);
+	}
+
+	async printOrder(printText: string): Promise<boolean> {
+		await writeToPrinter(this.printer, Buffer.from(printText, 'hex'));
+		return true;
 	}
 
 	isSaleCloseable(res: string): boolean {
